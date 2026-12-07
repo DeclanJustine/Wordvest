@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wordvest Frontend
 
-## Getting Started
+Antarmuka web Wordvest berbasis **Next.js 16** dan **React 19**. Frontend menangani registrasi/login, kuesioner profil risiko, Chat AI, FAQ, dan halaman sumber data. Data akun, profil, serta riwayat chat disimpan oleh API FastAPI di SQLite.
 
-First, run the development server:
+## Prasyarat
+
+- Node.js yang kompatibel dengan Next.js 16
+- API FastAPI berjalan di `http://127.0.0.1:8000`
+- Untuk fitur Chat AI: Ollama dan indeks ChromaDB sudah siap
+
+## Menjalankan
 
 ```bash
+cd frontend
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Frontend mem-proxy `/api` ke `http://127.0.0.1:8000` melalui `next.config.ts`. Jangan mengakses API langsung dari browser agar cookie sesi tetap satu origin.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Route
 
-## Learn More
+| Route | Fungsi |
+| --- | --- |
+| `/login` | Login akun. Pengguna yang sudah login diarahkan ke `/`. |
+| `/register` | Registrasi akun baru. Setelah berhasil, pengguna otomatis login. |
+| `/` | Gate onboarding: profil ada → `/home`, profil belum ada → `/kuesioner`. |
+| `/kuesioner` | Pengisian dan pengulangan kuesioner profil risiko. |
+| `/home` | Halaman utama. Pengguna tanpa profil diarahkan ke `/kuesioner`. |
 
-To learn more about Next.js, take a look at the following resources:
+## Autentikasi dan Data
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Login memakai cookie `HttpOnly` bernama `wordvest_session`.
+- Frontend mengirim request dengan `credentials: "include"`.
+- Profil risiko dan riwayat chat dimuat dari API setelah pengguna terautentikasi.
+- Jumlah chunk pada halaman sumber diatur di `src/data/sumber.ts`: 1.073 chunk buku + 9 chunk kuesioner = 1.082 chunk total.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Perintah
 
-## Deploy on Vercel
+```bash
+npm run dev      # development
+npm run lint     # ESLint
+npm run build    # build produksi
+npm start        # jalankan hasil build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Untuk demo offline, jalankan `npm run build` sekali saat masih online karena proses build membutuhkan font Google, lalu gunakan `npm start`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Struktur Singkat
+
+```text
+src/
+├── app/            # route Next.js
+├── components/     # komponen halaman dan chat
+├── context/        # auth, chat, dan state profil
+├── data/           # data statis (FAQ, sumber)
+└── lib/            # client API dan util
+```

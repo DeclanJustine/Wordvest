@@ -12,6 +12,12 @@ export const bookInfo = {
     "https://sikapiuangmu.ojk.go.id/FrontEnd/LiterasiPerguruanTinggi/assets/pdf/Buku%203%20-%20Pasar%20Modal.pdf",
 }
 
+export const corpusInfo = {
+  totalChunks: 1082,
+  questionnaireChunks: 9,
+  sourceCount: 2,
+}
+
 export const tableOfContents = [
   { title: "Bab 1. Pendahuluan", page: 22 },
   { title: "Bab 2. Mengenal Produk dan Mekanisme Transaksi Pasar Modal", page: 90 },

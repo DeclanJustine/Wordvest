@@ -12,6 +12,7 @@ import GuideSection from "@/components/home/GuideSection"
 import FaqSection from "@/components/home/FaqSection"
 import SumberSection from "@/components/home/SumberSection"
 import ProfilSection from "@/components/home/ProfilSection"
+import { corpusInfo } from "@/data/sumber"
 
 type SectionIconId = "chat" | "panduan" | "faq" | "sumber" | "profil"
 
@@ -63,7 +64,10 @@ function SectionTitle({ icon, children }: { icon: SectionIconId; children: React
   )
 }
 
-const heroStats = ["1073 chunk", "1 sumber resmi"]
+const heroStats = [
+  `${corpusInfo.totalChunks.toLocaleString("id-ID")} chunk`,
+  `${corpusInfo.sourceCount} sumber resmi`,
+]
 
 export default function HomePage() {
   const { state, hydrated } = useChat()
@@ -154,8 +158,10 @@ export default function HomePage() {
                   Cara kerja program ini menggabungkan pencarian dokumen dan model
                   bahasa, yang dikenal sebagai retrieval-augmented generation. Setiap
                   pertanyaan akan dicarikan potongan materi yang paling relevan dari
-                  Buku 3 - Pasar Modal, Seri Literasi Keuangan OJK, yang telah dipecah
-                  menjadi 1073 chunk terindeks. Model bahasa kemudian menyusun jawaban
+                  Buku 3 - Pasar Modal, Seri Literasi Keuangan OJK, dan Kuesioner
+                  Profil Risiko, yang telah dipecah menjadi{" "}
+                  {corpusInfo.totalChunks.toLocaleString("id-ID")} chunk terindeks.
+                  Model bahasa kemudian menyusun jawaban
                   hanya berdasarkan potongan tersebut, lengkap dengan nomor halaman
                   sumbernya. Pendekatan ini membuat jawaban lebih akurat dan dapat
                   diverifikasi, bukan sekadar karangan model.

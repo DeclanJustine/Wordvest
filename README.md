@@ -6,10 +6,11 @@ Asisten berbasis **Retrieval-Augmented Generation (RAG)** untuk menjawab pertany
 
 - Tanya jawab interaktif via **Web UI (Next.js + FastAPI)** atau **CLI**
 - Akun lokal (register/login) dengan profil risiko dan riwayat chat tersimpan di SQLite
+- Onboarding berbasis profil: pengguna tanpa profil diarahkan ke `/kuesioner`, pengguna dengan profil langsung ke `/home`
 - History-aware: bisa menanyakan follow-up tanpa kehilangan konteks
 - Prompt strict anti-halusinasi (hanya jawab dari konteks, fallback `"Maaf, informasi tidak tersedia pada referensi"`)
 - Normalisasi input Bahasa Indonesia (ejaan baku/tidak baku, misal "reksadana" → "reksa dana")
-- Sumber: 2 PDF di `data/raw/` (`Buku 3 - Pasar Modal.pdf` 268 halaman + `Kuesioner-Profil-Risiko.pdf`), keduanya di-chunk dan diindeks ke ChromaDB (cek jumlah aktual via `python scripts/cek_chunk.py`)
+- Sumber: 2 PDF di `data/raw/` (`Buku 3 - Pasar Modal.pdf` 268 halaman + `Kuesioner-Profil-Risiko.pdf`), dengan total **1.082 chunk** terindeks (**1.073** dari buku + **9** dari kuesioner; cek ulang via `python scripts/cek_chunk.py`)
 
 ### Prasyarat
 
@@ -85,24 +86,56 @@ Frontend mem-proxy `/api` ke `http://127.0.0.1:8000`, jadi buka `http://localhos
 
 ### Akun & Database
 
-- Buka `/register` untuk membuat akun, lalu `/login` untuk masuk.
-- Database SQLite dibuat otomatis di `data/app.db` saat API pertama kali dijalankan.
-- Sesi login disimpan sebagai cookie `HttpOnly` (`wordvest_session`) selama 30 hari.
+- Buka `/register` untuk membuat akun. Setelah registrasi berhasil, pengguna otomatis login.
+- Alur halaman: `/` memeriksa profil. Jika profil belum ada, pengguna diarahkan ke `/kuesioner`; jika sudah ada, ke `/home`.
+- Database SQLite dibuat otomatis di `data/app.db` saat API pertama kali dijalankan. Mode WAL aktif, sehingga saat API berjalan biasanya juga muncul `data/app.db-wal` dan `data/app.db-shm`.
+- Sesi login menggunakan cookie `HttpOnly` `wordvest_session` selama 30 hari. Token sesi disimpan sebagai hash SHA-256 di tabel `auth_sessions`, sedangkan kata sandi disimpan sebagai hash bcrypt.
 - Profil risiko dan riwayat chat terikat ke akun; riwayat bisa dihapus dari tombol **Hapus riwayat** di Chat AI.
 - Untuk mereset semua akun dan data, hentikan API lalu hapus `data/app.db`.
 - Konfigurasi opsional ada di `.env` (lihat `.env.example`); tanpa `.env` semuanya memakai default lokal.
 
+### Endpoint API
+
+| Metode | Endpoint | Fungsi | Autentikasi |
+| --- | --- | --- | --- |
+| `GET` | `/api/kuesioner` | Mengambil data kuesioner profil risiko. | Tidak perlu login |
+| `POST` | `/api/auth/register` | Membuat akun dan sesi login. | Tidak perlu login |
+| `POST` | `/api/auth/login` | Memvalidasi kredensial dan membuat sesi login. | Tidak perlu login |
+| `POST` | `/api/auth/logout` | Menghapus sesi dan cookie login. | Cookie opsional |
+| `GET` | `/api/auth/me` | Mengambil pengguna yang sedang login. | Wajib login |
+| `GET` | `/api/profile` | Mengambil profil risiko dan jawaban kuesioner. | Wajib login |
+| `PUT` | `/api/profile` | Menyimpan atau memperbarui profil risiko. | Wajib login |
+| `GET` | `/api/chat/history` | Mengambil maksimal 200 pesan terbaru. | Wajib login |
+| `POST` | `/api/chat` | Mengirim pertanyaan ke pipeline RAG. | Wajib login |
+| `POST` | `/api/chat/reset` | Menghapus riwayat chat pengguna. | Wajib login |
+
 ### Struktur Proyek
 
 ```
-├── cli.py                   # Terminal client
-├── config.py                # Konfigurasi (model, chunk size, dll)
 ├── api/
-│   ├── main.py              # FastAPI server (auth, profil, chat)
-│   ├── auth.py              # Password, session, cookie
-│   ├── db.py                # Engine + session SQLite
-│   ├── models.py            # Tabel user, session, profil, chat
-│   └── chat_history.py      # History chat berbasis SQLite
+│   ├── main.py              # FastAPI: auth, profil, dan chat
+│   ├── auth.py              # Password, sesi, dan cookie
+│   ├── db.py                # Engine dan sesi SQLite
+│   ├── models.py            # Tabel user, auth_sessions, profiles, chat_messages
+│   └── chat_history.py      # Riwayat chat per pengguna dari SQLite
+├── data/
+│   ├── raw/                 # 2 PDF sumber
+│   └── kuesioner.json       # Data kuesioner (hasil ekstrak)
+├── evaluation/              # Skrip dan data evaluasi yang sudah di-commit
+│   ├── eval_common.py
+│   ├── evaluate_ablation.py
+│   ├── evaluate_kualitas.py
+│   ├── test_batch.py
+│   └── data/                # Label, pertanyaan, hasil, dan ringkasan evaluasi
+├── frontend/                # Next.js web UI
+│   ├── public/
+│   ├── src/app/             # Route /, /login, /register, /kuesioner, /home
+│   ├── src/components/      # Komponen antarmuka
+│   ├── src/context/         # State auth, profil, dan chat
+│   ├── src/data/            # Data statis (FAQ, sumber)
+│   ├── src/lib/             # Client API dan util
+│   ├── next.config.ts       # Proxy /api dan timeout 300 detik
+│   └── README.md
 ├── scripts/
 │   ├── build_index.py       # Bangun vector store dari PDF
 │   └── cek_chunk.py         # Inspeksi isi ChromaDB
@@ -111,46 +144,26 @@ Frontend mem-proxy `/api` ke `http://127.0.0.1:8000`, jadi buka `http://localhos
 │   │   ├── chain.py         # RAG pipeline utama
 │   │   ├── prompts.py       # Prompt untuk LLM
 │   │   ├── store.py         # Interface ChromaDB
-│   │   └── history.py       # Manajemen chat history per session
+│   │   └── history.py       # Fallback history in-memory
 │   ├── document/
 │   │   ├── loader.py        # Load PDF
 │   │   └── splitter.py      # Chunking dokumen
 │   └── kuesioner/
 │       ├── data.py          # Load data kuesioner
 │       └── extract.py       # Ekstrak PDF kuesioner
-├── evaluation/              # Evaluasi sistem
-│   ├── common/              # Helper, path kanonik, dan trace
-│   ├── ci/                  # Statistik dan confidence interval
-│   ├── benchmark/           # Batch, kualitas, ablasi, latency, sweep retrieval
-│   ├── comparative/         # Runner dan analisis dua judge
-│   ├── validation/          # Validasi hasil run
-│   ├── reporting/           # Ekspor CSV, prompt/config, dan metadata
-│   └── data/
-│       ├── input/           # Pertanyaan, label, skenario, kontrol CREL
-│       ├── baseline/{raw,summary}
-│       ├── v2a/{raw,summary}
-│       ├── v2b/{raw,summary,validation}
-│       ├── v2c/{raw,analysis,sweep}
-│       ├── tables/          # Tabel CSV kanonik
-│       ├── manifests/       # Manifest, run metadata, prompt config
-│       ├── review/          # Review manual baseline dan validasi judge
-│       └── archive/         # Arsip baseline 2026-10-23
-├── frontend/                # Next.js web UI
-├── data/
-│   ├── raw/                 # PDF sumber (2 file)
-│   ├── kuesioner.json       # Data kuesioner (hasil ekstrak)
-│   └── app.db               # Database akun/chat (auto-generated, jangan di-commit)
-├── chroma_db/               # Vector store (auto-generated, jangan di-commit)
-└── requirements.txt
+├── cli.py                   # Terminal client
+├── config.py                # Konfigurasi (model, chunk size, dll)
+├── README.md
+├── requirements.txt
+├── requirements.lock
+└── .env.example
 ```
 
 ### Catatan Penting
 
-- File `.env`, `data/app.db`, dan folder `chroma_db/` sudah di-*gitignore* — tidak perlu diatur ulang
-- Frontend production (`npm start`) bisa dipakai offline setelah `npm run build` dilakukan sekali saat online
-- Model embedding (`BAAI/bge-m3`) akan ter-download otomatis saat `build_index.py` pertama kali dijalankan
-- Default retriever: similarity search dengan k=10
-- Evaluasi V2b memakai generator `qwen3:8b` (`num_ctx=4096`, `num_predict=512`) dan dua judge setara: `gemma3:12b` dan `qwen3:8b` (`num_ctx=4096`, `num_predict=300`, thinking off); rincian ada di `evaluation/data/manifests/MANIFEST_ENV.json`
-- Skor dua judge dilaporkan terpisah dan tidak digabung; Qwen3:8b juga generator sehingga risiko self-preference dicatat
-- Baseline rule dibekukan di `evaluation/data/manifests/baseline_rule_spec_v2.json`; runner judge ada di `evaluation/comparative/evaluate_judges.py`
-- Semua proses berjalan lokal — tidak perlu koneksi internet setelah Ollama dan embedding model ter-download
+- File `.env`, `data/app.db`, file WAL/SHM (`data/app.db-wal`, `data/app.db-shm`), dan folder `chroma_db/` sudah di-*gitignore* — tidak perlu diatur ulang.
+- Frontend production (`npm start`) bisa dipakai offline setelah `npm run build` dilakukan sekali saat online.
+- Model embedding (`BAAI/bge-m3`) akan ter-download otomatis saat `build_index.py` pertama kali dijalankan.
+- Default retriever: similarity search dengan k=10.
+- Skrip dan data evaluasi yang sudah di-commit tersedia di folder `evaluation/`.
+- Semua proses berjalan lokal — tidak perlu koneksi internet setelah Ollama dan embedding model ter-download.

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Image from "next/image"
-import { bookInfo, tableOfContents } from "@/data/sumber"
+import { bookInfo, corpusInfo, tableOfContents } from "@/data/sumber"
 
 export default function SumberSection() {
   const [coverMissing, setCoverMissing] = useState(false)
@@ -33,8 +33,13 @@ export default function SumberSection() {
           <h3 className="text-[20px] font-bold text-[#242424]">{bookInfo.title}</h3>
           <p className="mt-1 text-[14px] text-[#6B6B6B]">{bookInfo.series}</p>
           <p className="mt-3 text-[15px] text-[#242424] leading-relaxed">
-            Seluruh materi istilah dan jawaban di aplikasi ini bersumber dari buku ini
+            Materi istilah dan jawaban utama di aplikasi ini bersumber dari buku ini
             ({bookInfo.pages} halaman, {bookInfo.chunks} chunk terindeks).
+          </p>
+          <p className="mt-2 text-[13px] text-[#6B6B6B] leading-relaxed">
+            Korpus juga mencakup {corpusInfo.questionnaireChunks} chunk dari
+            Kuesioner-Profil-Risiko.pdf, sehingga totalnya{" "}
+            {corpusInfo.totalChunks.toLocaleString("id-ID")} chunk.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <a
