@@ -4,7 +4,7 @@ Antarmuka web Wordvest berbasis **Next.js 16** dan **React 19**. Frontend menang
 
 ## Prasyarat
 
-- Node.js yang kompatibel dengan Next.js 16
+- Node.js **>= 20.9.0** dan npm
 - API FastAPI berjalan di `http://127.0.0.1:8000`
 - Untuk fitur Chat AI: Ollama dan indeks ChromaDB sudah siap
 

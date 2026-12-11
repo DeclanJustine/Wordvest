@@ -15,7 +15,8 @@ Asisten berbasis **Retrieval-Augmented Generation (RAG)** untuk menjawab pertany
 ### Prasyarat
 
 - Python 3.10+
-- Docker (untuk menjalankan Ollama)
+- Node.js **>= 20.9.0** dan npm (untuk frontend Next.js 16)
+- Docker Desktop/daemon aktif (untuk menjalankan Ollama)
 - RAM 8GB+ (LLM ~4.7GB + model embedding ~470MB)
 
 ### 1. Clone & Setup
@@ -39,6 +40,8 @@ pip install -r requirements.txt
 ```bash
 docker run -d --name ollama -p 11434:11434 ollama/ollama
 docker exec -it ollama ollama pull qwen3:8b
+
+# Opsional: hanya untuk evaluasi dengan dua judge
 docker exec -it ollama ollama pull gemma3:12b
 ```
 
@@ -70,6 +73,7 @@ python -m uvicorn api.main:app --port 8000
 
 # Terminal 2 - Frontend (development)
 cd frontend
+npm install
 npm run dev
 ```
 
@@ -153,6 +157,7 @@ Frontend mem-proxy `/api` ke `http://127.0.0.1:8000`, jadi buka `http://localhos
 │       └── extract.py       # Ekstrak PDF kuesioner
 ├── cli.py                   # Terminal client
 ├── config.py                # Konfigurasi (model, chunk size, dll)
+├── Manual_Book.pdf          # Dokumen manual tambahan (tidak diindeks)
 ├── README.md
 ├── requirements.txt
 ├── requirements.lock
@@ -162,6 +167,7 @@ Frontend mem-proxy `/api` ke `http://127.0.0.1:8000`, jadi buka `http://localhos
 ### Catatan Penting
 
 - File `.env`, `data/app.db`, file WAL/SHM (`data/app.db-wal`, `data/app.db-shm`), dan folder `chroma_db/` sudah di-*gitignore* — tidak perlu diatur ulang.
+- `Manual_Book.pdf` disimpan di root sebagai dokumen tambahan dan tidak dipakai sebagai sumber RAG. Dua PDF sumber tetap berada di `data/raw/` dengan total 1.082 chunk.
 - Frontend production (`npm start`) bisa dipakai offline setelah `npm run build` dilakukan sekali saat online.
 - Model embedding (`BAAI/bge-m3`) akan ter-download otomatis saat `build_index.py` pertama kali dijalankan.
 - Default retriever: similarity search dengan k=10.
