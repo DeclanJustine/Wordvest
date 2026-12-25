@@ -70,6 +70,9 @@ export default function SumberSection() {
               {bookInfo.sourceName}
             </a>
           </p>
+          <p className="mt-1 text-[12px] text-[#6B6B6B] leading-relaxed">
+            {bookInfo.sourceNote}
+          </p>
         </div>
       </div>
 

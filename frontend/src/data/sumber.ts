@@ -5,11 +5,12 @@ export const bookInfo = {
   pages: 268,
   chunks: 1073,
   sourceName: "Sikapi Uangmu OJK",
-  sourceUrl: "https://sikapiuangmu.ojk.go.id/FrontEnd/LiterasiPerguruanTinggi/",
-  readUrl:
-    "https://sikapiuangmu.ojk.go.id/FrontEnd/LiterasiPerguruanTinggi/book/book3/reader.html",
-  downloadUrl:
-    "https://sikapiuangmu.ojk.go.id/FrontEnd/LiterasiPerguruanTinggi/assets/pdf/Buku%203%20-%20Pasar%20Modal.pdf",
+  sourceUrl:
+    "https://sikapiuangmu.ojk.go.id/id/sikapipedia/materials/dc6c2645-26dc-46e3-b736-45c97712e046",
+  sourceNote:
+    "Arsip yang diindeks adalah edisi 2019 (268 halaman). Halaman OJK saat ini menautkan edisi 2016 (183 halaman).",
+  readUrl: "/buku-3-pasar-modal-2019.pdf",
+  downloadUrl: "/buku-3-pasar-modal-2019.pdf",
 }
 
 export const corpusInfo = {
